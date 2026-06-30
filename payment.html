@@ -1,0 +1,476 @@
+payment_html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Checkout | AudioX</title>
+    <style>
+        :root {
+            --primary: #1a1a1a;
+            --accent: #2e7d32;
+            --accent-light: #e8f5e9;
+            --text: #333333;
+            --muted-text: #666666;
+            --light-bg: #f8f9fa;
+            --border: #dddddd;
+            --error: #c62828;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            color: var(--text);
+            background-color: #f4f5f7;
+            line-height: 1.5;
+            padding: 20px 10px;
+        }
+
+        .checkout-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: block;
+        }
+
+        /* Table Layout for Desktop Split */
+        .layout-table {
+            display: table;
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 20px 0;
+        }
+
+        .layout-row {
+            display: table-row;
+        }
+
+        .main-content, .sidebar-content {
+            display: table-cell;
+            vertical-align: top;
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .main-content {
+            width: 65%;
+        }
+
+        .sidebar-content {
+            width: 35%;
+            background-color: var(--light-bg);
+        }
+
+        /* Fallback / Responsive block structure for mobile views */
+        @media (max-width: 768px) {
+            .layout-table, .layout-row, .main-content, .sidebar-content {
+                display: block;
+                width: 100%;
+                margin-bottom: 20px;
+            }
+            .layout-table {
+                border-spacing: 0;
+            }
+        }
+
+        /* Header / Logo */
+        .checkout-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .secure-badge {
+            font-size: 12px;
+            color: var(--accent);
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        /* Form styling */
+        h2 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: var(--primary);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-row {
+            display: table;
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 15px 0;
+            margin: 0 -15px;
+        }
+
+        .form-col {
+            display: table-cell;
+            vertical-align: top;
+        }
+
+        @media (max-width: 480px) {
+            .form-row, .form-col {
+                display: block;
+                width: 100%;
+            }
+            .form-row {
+                margin: 0;
+                border-spacing: 0;
+            }
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #444;
+        }
+
+        input[type="text"], input[type="email"], select {
+            width: 100%;
+            padding: 11px 15px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        /* Payment Methods Tabs */
+        .payment-methods {
+            display: table;
+            width: 100%;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .method-tab {
+            display: table-cell;
+            text-align: center;
+            padding: 12px;
+            background: var(--light-bg);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            border-right: 1px solid var(--border);
+        }
+
+        .method-tab:last-child {
+            border-right: none;
+        }
+
+        .method-tab.active {
+            background: #ffffff;
+            font-weight: 600;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        /* Order Summary Details */
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border);
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .product-preview {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .product-thumb {
+            width: 60px;
+            height: 60px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .product-thumb svg {
+            width: 40px;
+            height: 40px;
+            fill: #666;
+        }
+
+        .product-info h4 {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .product-info p {
+            font-size: 12px;
+            color: var(--muted-text);
+        }
+
+        /* Button Styling */
+        .btn-submit {
+            width: 100%;
+            background-color: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:hover {
+            background-color: #333333;
+        }
+
+        .notice-text {
+            font-size: 11px;
+            color: var(--muted-text);
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="checkout-container">
+        <header class="checkout-header">
+            <div class="logo">AudioX</div>
+            <div class="secure-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                Secure 256-bit SSL Encrypted Connection
+            </div>
+        </header>
+
+        <form id="payment-form" onsubmit="handlePayment(event)">
+            <div class="layout-table">
+                <div class="layout-row">
+                    
+                    <div class="main-content">
+                        <section>
+                            <h2>1. Shipping Information</h2>
+                            <div class="form-group">
+                                <label for="email">Email Address</label>
+                                <input type="email" id="email" required placeholder="alex@example.com">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-col" style="width: 50%;">
+                                    <div class="form-group">
+                                        <label for="fname">First Name</label>
+                                        <input type="text" id="fname" required>
+                                    </div>
+                                </div>
+                                <div class="form-col" style="width: 50%;">
+                                    <div class="form-group">
+                                        <label for="lname">Last Name</label>
+                                        <input type="text" id="lname" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="address">Delivery Address</label>
+                                <input type="text" id="address" required placeholder="123 Main St, Apt 4B">
+                            </div>
+                        </section>
+
+                        <section style="margin-top: 30px;">
+                            <h2>2. Payment Method</h2>
+                            
+                            <div class="payment-methods">
+                                <div class="method-tab active" id="tab-card" onclick="switchMethod('card')">Credit Card</div>
+                                <div class="method-tab" id="tab-paypal" onclick="switchMethod('paypal')">PayPal</div>
+                            </div>
+
+                            <div id="card-form-view">
+                                <div class="form-group">
+                                    <label for="cardname">Name on Card</label>
+                                    <input type="text" id="cardname" placeholder="Alex Morgan">
+                                </div>
+                                <div class="form-group">
+                                    <label for="cardnum">Card Number</label>
+                                    <input type="text" id="cardnum" placeholder="4111 2222 3333 4444" maxlength="19">
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-col" style="width: 50%;">
+                                        <div class="form-group">
+                                            <label for="expiry">Expiration Date</label>
+                                            <input type="text" id="expiry" placeholder="MM / YY" maxlength="5">
+                                        </div>
+                                    </div>
+                                    <div class="form-col" style="width: 50%;">
+                                        <div class="form-group">
+                                            <label for="cvv">Security Code (CVV)</label>
+                                            <input type="text" id="cvv" placeholder="123" maxlength="4">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="paypal-form-view" style="display: none; padding: 20px 0; text-align: center;">
+                                <p style="font-size: 14px; margin-bottom: 10px;">You will be redirected to PayPal to complete your purchase safely.</p>
+                                <div style="background: #ffc439; display: inline-block; padding: 8px 30px; font-weight: bold; font-style: italic; border-radius: 4px; color: #111;">PayPal</div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="sidebar-content">
+                        <h2>Order Summary</h2>
+                        
+                        <div class="product-preview">
+                            <div class="product-thumb">
+                                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M50,15 C30,15 15,30 15,50 L15,65 C15,70 19,74 24,74 L28,74 C31,74 33,72 33,69 L33,56 C33,53 31,51 28,51 L20,51 L20,50 C20,33 33,20 50,20 C67,20 80,33 80,50 L80,51 L72,51 C69,51 67,53 67,56 L67,69 C67,72 69,74 72,74 L76,74 C81,74 85,70 85,65 L85,50 C85,30 70,15 50,15 Z" />
+                                </svg>
+                            </div>
+                            <div class="product-info">
+                                <h4>SonicBlast Wireless</h4>
+                                <p>Color: Matte Black</p>
+                                <p>Qty: 1</p>
+                            </div>
+                        </div>
+
+                        <div class="summary-item">
+                            <span style="color: var(--muted-text);">Subtotal</span>
+                            <span>$299.99</span>
+                        </div>
+                        <div class="summary-item">
+                            <span style="color: var(--muted-text);">Shipping</span>
+                            <span style="color: var(--accent); font-weight: 500;">FREE</span>
+                        </div>
+                        <div class="summary-item">
+                            <span style="color: var(--muted-text);">Estimated Tax</span>
+                            <span>$24.00</span>
+                        </div>
+                        
+                        <div class="summary-total">
+                            <span>Total Due</span>
+                            <span>$323.99</span>
+                        </div>
+
+                        <button type="submit" class="btn-submit" id="submit-btn">Pay $323.99</button>
+                        <p class="notice-text">By completing your order, you agree to our Terms of Service.</p>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        let selectedMethod = 'card';
+
+        function switchMethod(method) {
+            selectedMethod = method;
+            const tabCard = document.getElementById('tab-card');
+            const tabPaypal = document.getElementById('tab-paypal');
+            const cardView = document.getElementById('card-form-view');
+            const paypalView = document.getElementById('paypal-form-view');
+            const submitBtn = document.getElementById('submit-btn');
+
+            if (method === 'card') {
+                tabCard.classList.add('active');
+                tabPaypal.classList.remove('active');
+                cardView.style.display = 'block';
+                paypalView.style.display = 'none';
+                submitBtn.innerText = "Pay $323.99";
+                
+                // Toggle required tags dynamically 
+                document.getElementById('cardnum').setAttribute('required', 'true');
+                document.getElementById('expiry').setAttribute('required', 'true');
+                document.getElementById('cvv').setAttribute('required', 'true');
+            } else {
+                tabPaypal.classList.add('active');
+                tabCard.classList.remove('active');
+                cardView.style.display = 'none';
+                paypalView.style.display = 'block';
+                submitBtn.innerText = "Proceed to PayPal";
+                
+                // Remove card validations
+                document.getElementById('cardnum').removeAttribute('required');
+                document.getElementById('expiry').removeAttribute('removeAttribute');
+                document.getElementById('cvv').removeAttribute('required');
+            }
+        }
+
+        // Simple card formatting helper elements
+        document.getElementById('cardnum').addEventListener('input', function (e) {
+            e.target.value = e.target.value.replace(/[^\d]/g, '').replace(/(.{4})/g, '$1 ').trim();
+        });
+
+        document.getElementById('expiry').addEventListener('input', function (e) {
+            let v = e.target.value.replace(/[^\d]/g, '');
+            if (v.length >= 2) {
+                e.target.value = v.substring(0, 2) + ' / ' + v.substring(2, 4);
+            } else {
+                e.target.value = v;
+            }
+        });
+
+        function handlePayment(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            
+            if (selectedMethod === 'card') {
+                btn.innerText = "Processing Secure Payment...";
+                setTimeout(() => {
+                    alert('Payment Authorized Successfully! Thank you for your purchase.');
+                    btn.disabled = false;
+                    btn.innerText = "Pay $323.99";
+                }, 2000);
+            } else {
+                btn.innerText = "Redirecting to PayPal...";
+                setTimeout(() => {
+                    alert('Redirecting to PayPal Sandbox payment flow...');
+                    btn.disabled = false;
+                    btn.innerText = "Proceed to PayPal";
+                }, 1500);
+            }
+        }
+        
+        // Initialize validations
+        switchMethod('card');
+    </script>
+</body>
+</html>
